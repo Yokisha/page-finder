@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page Finder</title>
+<style>
+:root { color-scheme: light dark; }
+body { font: 17px/1.55 Georgia, serif; max-width: 42rem; margin: 3rem auto; padding: 0 1.25rem; }
+form { display: flex; gap: .5rem; }
+input, button { font: inherit; padding: .5rem .75rem; }
+input { flex: 1; min-width: 0; }
+article { border-top: 1px solid #8886; padding: 1rem 0; }
+h2 { font-size: 1rem; margin: 0; overflow-wrap: anywhere; }
+blockquote { margin: .5rem 0; font-size: 1.15rem; }
+details { opacity: .8; }
+</style>
+</head>
+<body>
+<h1>Page Finder</h1>
+<form>
+<input id="question" aria-label="Question" placeholder="Ask about your documents" required maxlength="500">
+<button>Find</button>
+</form>
+<main id="answers" aria-live="polite"></main>
+<script>
+const answers = document.querySelector("#answers");
+
+function element(tag, text) {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  return node;
+}
+
+function card(answer) {
+  const article = document.createElement("article");
+  const details = document.createElement("details");
+  details.append(element("summary", "Show surrounding text"), element("p", answer.context));
+  article.append(element("h2", `${answer.document}, page ${answer.page}`),
+    element("blockquote", answer.quote), details);
+  return article;
+}
+
+document.querySelector("form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const question = document.querySelector("#question").value;
+  try {
+    const response = await fetch(`/ask?q=${encodeURIComponent(question)}`);
+    if (!response.ok) throw new Error();
+    const found = await response.json();
+    answers.replaceChildren(...(found.length ? found.map(card)
+      : [element("p", "Not found in these documents.")]));
+  } catch {
+    answers.replaceChildren(element("p", "Page Finder is not responding. Check that it is still running."));
+  }
+});
+</script>
+</body>
+</html>
